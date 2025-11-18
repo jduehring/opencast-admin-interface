@@ -109,9 +109,42 @@ const EventDetailsWorkflowTab = ({
 
 	const setInitialValues = () => {
 		let initialConfig = undefined;
-
 		if (baseWorkflow.configuration) {
 			initialConfig = parseBooleanInObject(baseWorkflow.configuration);
+		}
+
+		// Check if initialConfig is empty
+		const isEmpty =
+			!initialConfig ||
+			(typeof initialConfig === "object" &&
+				!Array.isArray(initialConfig) &&
+				Object.keys(initialConfig).length === 0);
+
+		// Get workflow definition object by ID
+		const workflowDefinitionObj = workflowDefinitions.find(
+			(wf) =>
+				wf.id ===
+				("workflowId" in workflow && !!workflow.workflowId
+					? workflow.workflowId
+					: baseWorkflow.workflowId)
+		);
+
+		// If initialConfig is empty, extract defaults from configuration_panel_json
+		if (isEmpty && workflowDefinitionObj) {
+			const configPanelJson = workflowDefinitionObj.configuration_panel_json;
+
+			if (Array.isArray(configPanelJson)) {
+				const result: Record<string, any> = {};
+
+				configPanelJson.forEach((section) => {
+					section.fieldset?.forEach((field: any) => {
+						if (field.name) {
+							result[field.name] = field.value;
+						}
+					});
+				});
+				initialConfig = result;
+			}
 		}
 
 		return {
